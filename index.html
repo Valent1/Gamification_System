@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#222018">
+<meta name="robots" content="noindex, nofollow">
+<title>SYSTÈME — VALENTIN LANTOINE</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700;800&family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ══ DESIGN TOKENS ══ */
+  :root {
+    --bg:    #B8B0A8; --bg2: #C4BCB4; --bg3: #ACA49C;
+    --panel: #222018; --panel2: #2E2B20;
+    --ink:   #F2EDE6; --ink-dim: #A09880;
+    --warn:  #D4552A; --ok: #6E9E5A; --dim: #6A6258;
+    --safe-top:    env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left:   env(safe-area-inset-left, 0px);
+    --safe-right:  env(safe-area-inset-right, 0px);
+  }
+
+  /* ══ RESET & BASE ══ */
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--panel);
+    font-family: 'Barlow', sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    min-height: 100vh;
+    /* iOS momentum scroll */
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: none;
+  }
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 9998;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.4;
+  }
+
+  /* ══ LAYOUT ══ */
+  .page {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 20px 14px calc(80px + var(--safe-bottom));
+    padding-left: calc(14px + var(--safe-left));
+    padding-right: calc(14px + var(--safe-right));
+  }
+
+  /* ══ WINDOW PANEL ══ */
+  .window { background: var(--bg2); border: 1.5px solid var(--panel); position: relative; margin-bottom: 18px; overflow: visible; }
+  .window::before, .window::after { content: ''; position: absolute; width: 12px; height: 12px; border-color: var(--panel); border-style: solid; }
+  .window::before { bottom: -4px; left: -4px; border-width: 0 0 2px 2px; }
+  .window::after  { bottom: -4px; right: -4px; border-width: 0 2px 2px 0; }
+  .window-inner { position: relative; }
+  .window-inner::before, .window-inner::after { content: ''; position: absolute; width: 12px; height: 12px; border-color: var(--panel); border-style: solid; z-index: 2; }
+  .window-inner::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .window-inner::after  { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+
+  .win-bar {
+    background: var(--panel);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--panel2);
+  }
+  .win-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; font-size: 17px; letter-spacing: 4px;
+    color: var(--ink); text-transform: uppercase;
+  }
+  .win-body { padding: 16px 16px 20px; }
+
+  /* ══ HEADER ══ */
+  .main-header {
+    text-align: center;
+    padding: calc(var(--safe-top) + 28px) 16px 28px;
+    background: var(--bg3);
+    border: 1.5px solid var(--panel);
+    margin-bottom: 18px;
+    position: relative; overflow: hidden;
+  }
+  .sys-id {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px; letter-spacing: 3px;
+    color: var(--dim); margin-bottom: 10px; text-transform: uppercase;
+    /* prevent overflow on narrow screens */
+    word-break: break-word;
+  }
+  .main-header h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: clamp(42px, 14vw, 72px);
+    font-weight: 800; letter-spacing: 8px;
+    color: var(--panel); text-transform: uppercase;
+    line-height: 1; margin-bottom: 8px;
+  }
+  .main-header .sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px; letter-spacing: 2px;
+    color: var(--dim); margin-bottom: 14px;
+    transition: color 0.3s;
+    word-break: break-word;
+  }
+  .main-header .sub.highlight { color: var(--warn); font-weight: bold; }
+
+  /* ══ XP BAR ══ */
+  .xp-bar-container {
+    width: 90%; max-width: 400px; height: 6px;
+    background: rgba(0,0,0,0.1);
+    margin: 0 auto 10px auto;
+    position: relative; border: 1px solid var(--panel);
+  }
+  .xp-bar-fill { height: 100%; background: var(--panel); width: 0%; transition: width 0.4s ease; }
+  .xp-details { font-family: 'Share Tech Mono', monospace; font-size: 9px; color: var(--panel); letter-spacing: 1px; }
+
+  /* ══ BUTTONS — min 44px touch targets ══ */
+  .action-btn {
+    background: transparent;
+    border: 1px solid var(--ink-dim);
+    color: var(--ink);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px; cursor: pointer;
+    padding: 10px 14px;
+    min-height: 44px;
+    transition: 0.2s;
+    text-transform: uppercase; letter-spacing: 1px;
+    display: inline-flex; align-items: center; justify-content: center;
+    -webkit-appearance: none;
+  }
+  .action-btn:active { background: var(--ink); color: var(--panel); }
+  .action-btn.dark { border-color: var(--panel); color: var(--panel); }
+  .action-btn.dark:active { background: var(--panel); color: var(--ink); }
+
+  /* ══ INPUTS ══ */
+  .input-quest {
+    background: var(--bg2); border: 1px solid var(--panel);
+    color: var(--panel); font-family: 'Barlow', sans-serif;
+    padding: 12px 10px; font-size: 16px; /* 16px prevents iOS zoom */
+    width: 100%; outline: none;
+    -webkit-appearance: none; border-radius: 0;
+  }
+  .input-quest:focus { background: var(--bg); border-color: var(--warn); }
+
+  /* ══ STAT TOGGLES ══ */
+  .quest-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; flex-wrap: wrap; }
+  .stat-toggles { display: flex; gap: 5px; flex-wrap: wrap; }
+  .stat-toggle {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; padding: 0 8px;
+    height: 36px; min-width: 44px;
+    border: 1px solid var(--dim); color: var(--dim);
+    cursor: pointer; user-select: none; transition: 0.2s;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .stat-toggle.active { border-color: var(--warn); color: var(--warn); background: rgba(212,85,42,0.1); font-weight: bold; }
+
+  /* ══ QUEST ITEMS ══ */
+  .quest-item {
+    display: flex; align-items: flex-start;
+    gap: 10px; margin-bottom: 8px;
+    font-size: 13px; color: var(--panel);
+    transition: 0.3s ease;
+  }
+  .quest-item button {
+    flex-shrink: 0; background: var(--panel); color: var(--ink);
+    border: none; cursor: pointer;
+    width: 36px; height: 36px;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-appearance: none;
+  }
+  .quest-item button:active { background: var(--ok); }
+  .quest-stat-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px; padding: 2px 5px;
+    border: 1px solid var(--dim);
+    opacity: 0.8; margin-right: 3px;
+  }
+
+  @keyframes completeFlash {
+    0%   { transform: scale(1); color: var(--panel); }
+    50%  { transform: scale(1.02); color: var(--ok); }
+    100% { transform: scale(1); opacity: 0; }
+  }
+  .anim-complete { animation: completeFlash 0.5s ease forwards; pointer-events: none; }
+
+  .header-divider { width: 50px; height: 2px; background: var(--panel); margin: 16px auto; }
+  .tagline { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; letter-spacing: 1px; color: var(--dim); font-style: italic; }
+  .sec-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px; letter-spacing: 3px;
+    color: var(--dim); text-transform: uppercase;
+    margin-bottom: 8px; margin-top: 14px;
+  }
+
+  /* ══ ATTRIBUTE CARDS ══ */
+  .attr-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    min-width: 0;
+    width: 100%;
+  }
+  .attr-card {
+    background: var(--panel);
+    padding: 14px;
+    color: var(--ink);
+    position: relative;
+    display: flex; flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    word-break: break-word;
+  }
+  .attr-icon {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 16px; margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center;
+    opacity: 0.85; min-width: 0;
+  }
+  .attr-lvl { font-size: 11px; letter-spacing: 1px; color: var(--warn); font-weight: bold; white-space: nowrap; }
+  .attr-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; font-size: 18px;
+    letter-spacing: 3px; text-transform: uppercase;
+    margin-bottom: 2px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .attr-code { font-family: 'Share Tech Mono', monospace; font-size: 9px; color: var(--ink-dim); letter-spacing: 2px; margin-bottom: 8px; }
+  .attr-desc { font-size: 12px; color: var(--ink-dim); line-height: 1.5; flex-grow: 1; }
+  .attr-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .attr-actions .action-btn {
+    flex: 1; min-width: 0;
+    font-size: 11px; padding: 12px 8px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Fatigue spans full width */
+  .attr-card.fatigue {
+    background: var(--bg3);
+    border: 1.5px dashed var(--panel);
+    color: var(--panel);
+    grid-column: 1 / -1;
+  }
+  .attr-card.fatigue .attr-name { color: var(--warn); }
+  .attr-card.fatigue .attr-code,
+  .attr-card.fatigue .attr-desc { color: var(--dim); }
+
+  /* Fatigue inner layout: stack on mobile */
+  .fatigue-inner { display: flex; flex-direction: column; gap: 14px; }
+  .fatigue-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    position: relative;
+  }
+  .fatigue-indicator {
+    position: absolute; top: -10px; left: 0%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 6px solid transparent; border-right: 6px solid transparent;
+    border-top: 8px solid var(--panel);
+    transition: left 0.3s ease; z-index: 10;
+  }
+  .fat-zone {
+    padding: 8px 10px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; letter-spacing: 0; border: 1px solid;
+  }
+  .fat-zone .zone-range { font-size: 13px; font-weight: 700; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 1px; }
+  .zone-label { font-size: 10px; }
+  .fat-ok   { border-color: var(--ok);    color: var(--ok); }
+  .fat-warn { border-color: #C88A30;      color: #C88A30; }
+  .fat-crit { border-color: var(--warn);  color: var(--warn); }
+
+  /* ══ CLASSES ══ */
+  .class-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .class-card {
+    background: var(--panel); border: 1.5px solid var(--panel2); border-top: 3px solid;
+    padding: 18px 16px; color: var(--ink);
+    opacity: 0.5; filter: grayscale(1);
+    transition: 0.3s ease;
+  }
+  .class-card.unlocked { opacity: 1; filter: grayscale(0); cursor: pointer; }
+  .class-card.active   { border-color: var(--warn); box-shadow: 0 0 10px rgba(212,85,42,0.2); }
+  .class-card.titan    { border-top-color: #C8552A; }
+  .class-card.analyste { border-top-color: #4E9EBB; }
+  .class-card.archi    { border-top-color: #A8844A; }
+  .class-card.orateur  { border-top-color: #7A8ECC; }
+  .class-card.diplo    { border-top-color: #6E9E5A; }
+  .class-card.poly     { border-top-color: var(--ink); }
+  .class-num  { font-family: 'Share Tech Mono', monospace; font-size: 9px; color: var(--ink-dim); letter-spacing: 2px; margin-bottom: 6px; }
+  .class-name { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 4px; }
+  .class-desc { font-size: 12px; color: var(--ink-dim); line-height: 1.5; }
+
+  /* ══ QUESTS ══ */
+  .quest-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .quest-card {
+    background: var(--bg3); border: 1.5px solid var(--panel);
+    padding: 16px 14px; display: flex; flex-direction: column;
+  }
+  .quest-type-bar {
+    background: var(--panel); margin: -16px -14px 14px;
+    padding: 10px 14px;
+    font-family: 'Barlow Condensed', sans-serif; font-weight: 700;
+    font-size: 13px; letter-spacing: 3px;
+    text-transform: uppercase; color: var(--ink);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .quest-list { border-top: 1px solid var(--panel); padding-top: 10px; flex-grow: 1; margin-bottom: 10px; }
+  .quest-desc { font-size: 12px; color: var(--dim); margin-bottom: 10px; line-height: 1.4; }
+
+  /* ══ ACHIEVEMENTS ══ */
+  .ach-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .ach-card {
+    background: var(--bg3); border: 1.5px solid var(--panel);
+    padding: 14px 14px; display: flex; gap: 10px; align-items: start;
+    transition: background 0.15s; cursor: pointer;
+    opacity: 0.6; filter: grayscale(1); position: relative;
+  }
+  .ach-card:active { border-color: var(--warn); }
+  .ach-card.unlocked { background: var(--panel); opacity: 1; filter: grayscale(0); }
+  .ach-card.unlocked .ach-title { color: var(--ink); }
+  .ach-card.unlocked .ach-cond  { color: var(--ink-dim); }
+  .ach-ico   { font-size: 18px; flex-shrink: 0; }
+  .ach-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; color: var(--panel); margin-bottom: 3px; transition: 0.2s; }
+  .ach-cond  { font-size: 11px; color: var(--dim); line-height: 1.4; transition: 0.2s; padding-right: 24px; }
+  .ach-delete { position: absolute; right: 10px; top: 10px; font-size: 11px; color: var(--dim); cursor: pointer; }
+  .ach-card .ach-delete { display: block; } /* Always show on mobile (no hover) */
+  .ach-card .ach-delete:active { color: var(--warn); }
+
+  /* ══ TOAST ══ — bottom-center on mobile */
+  .toast-container {
+    position: fixed;
+    bottom: calc(16px + var(--safe-bottom));
+    left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; gap: 10px;
+    z-index: 9999; pointer-events: none;
+    width: calc(100% - 32px); max-width: 360px;
+  }
+  .toast {
+    background: var(--panel); color: var(--ink);
+    border: 1.5px solid var(--panel2); border-left: 4px solid var(--warn);
+    padding: 14px 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    transform: translateY(30px); opacity: 0;
+    transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 3px; }
+  .toast-title.level-up { color: var(--warn); }
+  .toast-title.success  { color: var(--ok);   }
+  .toast-title.info     { color: #4E9EBB;     }
+  .toast-msg { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--ink-dim); }
+
+  /* ══ FOOTER ══ */
+  footer {
+    text-align: center;
+    padding: 28px 16px;
+    padding-bottom: calc(28px + var(--safe-bottom));
+    border-top: 1.5px solid var(--panel); margin-top: 20px;
+  }
+  footer .f-id { font-family: 'Share Tech Mono', monospace; font-size: 9px; letter-spacing: 2px; color: var(--dim); word-break: break-word; }
+
+  /* ══ RESPONSIVE BREAKPOINTS ══ */
+
+  /* Tablet & desktop: restore multi-column grids */
+  @media (min-width: 640px) {
+    .page { padding: 32px 24px 80px; }
+    .main-header { padding: calc(var(--safe-top) + 42px) 24px 36px; }
+    .sys-id { font-size: 11px; letter-spacing: 4px; }
+    .main-header .sub { font-size: 12px; letter-spacing: 5px; }
+    .win-title { font-size: 20px; letter-spacing: 5px; }
+    .win-body { padding: 22px 24px 28px; }
+    .attr-grid { grid-template-columns: repeat(2, 1fr); }
+    .class-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+    .quest-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+    .ach-grid   { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    .attr-card { overflow: visible; }
+    .action-btn { padding: 6px 12px; min-height: auto; }
+    .toast-container { left: auto; transform: none; right: 24px; width: auto; max-width: 320px; }
+    .toast { transform: translateX(30px); }
+    .toast.show { transform: translateX(0); }
+  }
+
+  @media (min-width: 960px) {
+    .win-title { font-size: 22px; letter-spacing: 6px; }
+    .win-body { padding: 28px 28px 32px; }
+  }
+
+  /* ══ EXTRA SMALL (≤ 375px, iPhone SE) ══ */
+  @media (max-width: 375px) {
+    .main-header h1 { font-size: 38px; letter-spacing: 5px; }
+    .attr-grid { grid-template-columns: 1fr; }
+    .fatigue-bar { grid-template-columns: 1fr; }
+    .quest-type-bar { font-size: 11px; letter-spacing: 2px; }
+    .stat-toggles { gap: 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<div id="toast-container" class="toast-container"></div>
+
+<div class="main-header">
+  <div class="sys-id">◆ SYSTÈME DE PROGRESSION PERSONNELLE ◆</div>
+  <h1>STATUS</h1>
+  <div class="sub" id="status-sub">VALENTIN LANTOINE · NIV. 1 · RANG : INACTIF</div>
+  <div class="xp-bar-container"><div class="xp-bar-fill" id="xp-bar"></div></div>
+  <div class="xp-details" id="xp-text">0 / 100 XP</div>
+  <div class="header-divider"></div>
+  <div class="tagline">"Chaque effort est de l'expérience. Chaque jour, une quête à compléter."</div>
+  <button class="action-btn dark" style="margin-top: 12px; min-height: 44px; padding: 10px 16px;" onclick="resetData()">[ RÉINITIALISER ]</button>
+</div>
+
+<div class="window">
+  <div class="window-inner">
+    <div class="win-bar"><div class="win-title">ATTRIBUTS<span>_</span></div></div>
+    <div class="win-body">
+      <div class="sec-label">01 — STATS PRINCIPALES</div>
+      <div class="attr-grid" style="margin-bottom:16px;">
+        <div class="attr-card">
+          <div class="attr-icon">◈ <span class="attr-lvl" id="lvl-con">NIV. 1</span></div>
+          <div class="attr-name">Constitution</div><div class="attr-code">CON · BASE</div>
+          <div class="attr-desc">Ta puissance physique et ta vitalité.</div>
+          <div class="attr-actions"><button class="action-btn" onclick="addXP(['con'], 10)">+10 XP</button><button class="action-btn" onclick="addXP(['con'], 50)">+50 XP</button></div>
+        </div>
+        <div class="attr-card">
+          <div class="attr-icon">◈ <span class="attr-lvl" id="lvl-sav">NIV. 1</span></div>
+          <div class="attr-name">Connaissance</div><div class="attr-code">SAV · BASE</div>
+          <div class="attr-desc">Ta capacité à absorber, comprendre et retenir.</div>
+          <div class="attr-actions"><button class="action-btn" onclick="addXP(['sav'], 10)">+10 XP</button><button class="action-btn" onclick="addXP(['sav'], 50)">+50 XP</button></div>
+        </div>
+        <div class="attr-card">
+          <div class="attr-icon">◈ <span class="attr-lvl" id="lvl-dex">NIV. 1</span></div>
+          <div class="attr-name">Dextérité</div><div class="attr-code">DEX · BASE</div>
+          <div class="attr-desc">L'action et la création. Avancer sur tes projets.</div>
+          <div class="attr-actions"><button class="action-btn" onclick="addXP(['dex'], 10)">+10 XP</button><button class="action-btn" onclick="addXP(['dex'], 50)">+50 XP</button></div>
+        </div>
+        <div class="attr-card">
+          <div class="attr-icon">◈ <span class="attr-lvl" id="lvl-cha">NIV. 1</span></div>
+          <div class="attr-name">Charisme</div><div class="attr-code">CHA · BASE</div>
+          <div class="attr-desc">Ta présence et influence. Prise de parole, liens.</div>
+          <div class="attr-actions"><button class="action-btn" onclick="addXP(['cha'], 10)">+10 XP</button><button class="action-btn" onclick="addXP(['cha'], 50)">+50 XP</button></div>
+        </div>
+      </div>
+
+      <div class="sec-label">02 — ATTRIBUT DE MAINTENANCE</div>
+      <div class="attr-card fatigue">
+        <div class="fatigue-inner">
+          <div>
+            <div class="attr-icon">⚠ <span class="attr-lvl" id="fatigue-val" style="color:var(--panel)">0 / 100</span></div>
+            <div class="attr-name">Fatigue</div><div class="attr-code">FAT · MAINTENANCE — À GÉRER</div>
+            <div class="attr-desc">Doit être maintenue basse. Malus d'XP si trop élevée.</div>
+            <div class="attr-actions" style="margin-top:12px;">
+                <button class="action-btn dark" onclick="updateFatigue(-10)">-10 REPOS</button>
+                <button class="action-btn dark" onclick="updateFatigue(10)">+10 EFFORT</button>
+            </div>
+          </div>
+          <div class="fatigue-bar">
+            <div class="fatigue-indicator" id="fatigue-cursor"></div>
+            <div class="fat-zone fat-ok"><div class="zone-range">0–50</div><div class="zone-label">◆ Opérationnel</div></div>
+            <div class="fat-zone fat-warn"><div class="zone-range">51–80</div><div class="zone-label">⚡ Surchargé</div></div>
+            <div class="fat-zone fat-crit"><div class="zone-range">81–100</div><div class="zone-label">⛔ Épuisé</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="window">
+  <div class="window-inner">
+    <div class="win-bar"><div class="win-title">CLASSES<span>_</span></div></div>
+    <div class="win-body">
+      <div style="margin-bottom:15px; font-size:12px; color:var(--dim)"><em>* Se débloque au Niv. 10. Clique pour équiper.</em></div>
+      <div class="class-grid" id="classes-container">
+        <div class="class-card titan" id="class-titan" onclick="equipClass('titan')">
+          <div class="class-num">CLASSE 01 · CON + DEX</div><div class="class-name" style="color:#C8552A">Titan</div><div class="class-desc">Le bâtisseur. Requis : Constitution + Dextérité.</div>
+        </div>
+        <div class="class-card analyste" id="class-analyste" onclick="equipClass('analyste')">
+          <div class="class-num">CLASSE 02 · CON + SAV</div><div class="class-name" style="color:#4E9EBB">Analyste</div><div class="class-desc">L'esprit rigoureux. Requis : Constitution + Connaissance.</div>
+        </div>
+        <div class="class-card archi" id="class-archi" onclick="equipClass('archi')">
+          <div class="class-num">CLASSE 03 · SAV + DEX</div><div class="class-name" style="color:#A8844A">Architecte</div><div class="class-desc">Créateur de systèmes. Requis : Connaissance + Dextérité.</div>
+        </div>
+        <div class="class-card orateur" id="class-orateur" onclick="equipClass('orateur')">
+          <div class="class-num">CLASSE 04 · SAV + CHA</div><div class="class-name" style="color:#7A8ECC">Orateur</div><div class="class-desc">L'influenceur. Requis : Connaissance + Charisme.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="window">
+  <div class="window-inner">
+    <div class="win-bar"><div class="win-title">GESTION DES QUÊTES<span>_</span></div></div>
+    <div class="win-body">
+      
+      <div class="quest-grid">
+        <div class="quest-card">
+          <div class="quest-type-bar"><span>ARC DE VIE</span><span style="font-size:10px">1000 XP</span></div>
+          <div class="quest-desc">Ton grand objectif sur 4–8 semaines.</div>
+          <div class="quest-list" id="list-arc"></div>
+          <div>
+            <input type="text" class="input-quest" id="input-arc" placeholder="Ex: Courir 5 km...">
+            <div class="quest-controls">
+              <div class="stat-toggles" id="toggles-arc">
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="con">CON</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="sav">SAV</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="dex">DEX</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="cha">CHA</span>
+              </div>
+              <button class="action-btn dark" onclick="addQuest('arc')">AJOUTER</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="quest-card">
+          <div class="quest-type-bar"><span>MISSION HEBDO</span><span style="font-size:10px">150 XP</span></div>
+          <div class="quest-desc">Objectif spécifique de la semaine.</div>
+          <div class="quest-list" id="list-hebdo"></div>
+          <div>
+            <input type="text" class="input-quest" id="input-hebdo" placeholder="Nouvelle mission...">
+            <div class="quest-controls">
+              <div class="stat-toggles" id="toggles-hebdo">
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="con">CON</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="sav">SAV</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="dex">DEX</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="cha">CHA</span>
+              </div>
+              <button class="action-btn dark" onclick="addQuest('hebdo')">AJOUTER</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="quest-card">
+          <div class="quest-type-bar"><span>MISSION JOUR</span><span style="font-size:10px">30 XP</span></div>
+          <div class="quest-desc">Tes habitudes de base. Le streak se construit ici.</div>
+          <div class="quest-list" id="list-jour"></div>
+          <div>
+            <input type="text" class="input-quest" id="input-jour" placeholder="Nouvelle habitude...">
+            <div class="quest-controls">
+              <div class="stat-toggles" id="toggles-jour">
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="con">CON</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="sav">SAV</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="dex">DEX</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="cha">CHA</span>
+              </div>
+              <button class="action-btn dark" onclick="addQuest('jour')">AJOUTER</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="quest-card">
+          <div class="quest-type-bar"><span>DÉFI ÉCLAIR</span><span style="font-size:10px">80 XP</span></div>
+          <div class="quest-desc">Opportunité imprévue. Hors zone de confort.</div>
+          <div class="quest-list" id="list-eclair"></div>
+          <div>
+            <input type="text" class="input-quest" id="input-eclair" placeholder="Action spontanée...">
+            <div class="quest-controls">
+              <div class="stat-toggles" id="toggles-eclair">
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="con">CON</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="sav">SAV</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="dex">DEX</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="cha">CHA</span>
+              </div>
+              <button class="action-btn dark" onclick="addQuest('eclair')">AJOUTER</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="quest-card" style="grid-column:1/-1">
+          <div class="quest-type-bar"><span>QUÊTE LÉGENDAIRE</span><span style="font-size:10px">3000 XP + TITRE</span></div>
+          <div class="quest-desc">Défis exceptionnels qui redéfinissent qui tu es. Ex: Créer un projet abouti de zéro.</div>
+          <div class="quest-list" id="list-legend"></div>
+          <div>
+            <input type="text" class="input-quest" id="input-legend" placeholder="Décris ta quête légendaire...">
+            <div class="quest-controls">
+              <div class="stat-toggles" id="toggles-legend">
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="con">CON</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="sav">SAV</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="dex">DEX</span>
+                <span class="stat-toggle" onclick="this.classList.toggle('active')" data-stat="cha">CHA</span>
+              </div>
+              <button class="action-btn dark" onclick="addQuest('legend')">AJOUTER</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="window">
+  <div class="window-inner">
+    <div class="win-bar"><div class="win-title">TITRES &amp; ACHIEVEMENTS<span>_</span></div></div>
+    <div class="win-body">
+      <div style="margin-bottom:15px; font-size:12px; color:var(--dim)"><em>* Clique sur un titre pour le déverrouiller lorsque tu as rempli la condition.</em></div>
+      
+      <div class="ach-grid" id="achievements-container">
+        </div>
+
+      <div style="margin-top:28px; border-top: 1px solid var(--panel); padding-top: 20px;">
+        <div class="sec-label">CRÉER UN NOUVEAU TITRE</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <input type="text" class="input-quest" id="input-ach-title" placeholder="Nom du titre (ex: Survivant)">
+          <input type="text" class="input-quest" id="input-ach-cond" placeholder="Condition de déblocage...">
+          <button class="action-btn dark" style="min-height:48px; width:100%;" onclick="addAchievement()">◆ CRÉER LE TITRE</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="f-id">◆ SYSTÈME DE PROGRESSION PERSONNELLE · VALENTIN LANTOINE ◆</div>
+</footer>
+
+</div>
+
+<script>
+  // ─── STATE MANAGEMENT ───
+  const DEFAULT_ACHIEVEMENTS = [
+    { id: 'ach1', title: 'Briseur de Chaînes', cond: "Commencer 3 tâches en 5 min après l'envie de procrastiner", isCustom: false },
+    { id: 'ach2', title: '7 Jours Présent', cond: "Maintenir un streak de 7 jours consécutifs", isCustom: false },
+    { id: 'ach3', title: 'Maître du Chrono', cond: "Accomplir 30 Sprints Chrono au total", isCustom: false },
+    { id: 'ach4', title: 'Première Diffusion', cond: "Créer et partager publiquement une œuvre", isCustom: false },
+    { id: 'ach5', title: 'Légende Vivante', cond: "Compléter une Quête Légendaire", isCustom: false }
+  ];
+
+  let state = {
+    xp: { total: 0, con: 0, sav: 0, dex: 0, cha: 0 },
+    fatigue: 0,
+    activeClass: null,
+    quests: {
+      arc: [],
+      hebdo: [],
+      jour:  [],
+      eclair:[],
+      legend: []
+    },
+    unlockedNodes: [],
+    customAchievements: [], // Liste complète des succès (défaut + perso)
+    achievements: [] // IDs des succès débloqués
+  };
+
+  const XP_REWARDS = { arc: 1000, hebdo: 150, jour: 30, eclair: 80, legend: 3000 };
+  
+  // ─── INIT & LOAD ───
+  function init() {
+    const saved = localStorage.getItem('kakuseiState_v3');
+    if (saved) {
+      state = JSON.parse(saved);
+    } 
+    
+    // Migration pour les succès (si absent de la sauvegarde)
+    if (!state.customAchievements || state.customAchievements.length === 0) {
+      state.customAchievements = [...DEFAULT_ACHIEVEMENTS];
+    }
+
+    // Migration pour les attributs multiples (anciens `stat` en array `stats`)
+    Object.keys(state.quests).forEach(type => {
+      state.quests[type].forEach(q => {
+        if(q.stat && !q.stats) { q.stats = [q.stat]; delete q.stat; }
+      });
+    });
+
+    renderAll();
+  }
+
+  function save() {
+    localStorage.setItem('kakuseiState_v3', JSON.stringify(state));
+    renderAll();
+  }
+
+  function resetData() {
+    if(confirm("Attention, cela va effacer toute ta progression. Continuer ?")) {
+      localStorage.removeItem('kakuseiState_v3');
+      location.reload();
+    }
+  }
+
+  // ─── TOAST NOTIFICATIONS ───
+  function showToast(title, message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    let borderColor = 'var(--panel2)';
+    if (type === 'level-up') borderColor = 'var(--warn)';
+    if (type === 'success') borderColor = 'var(--ok)';
+    if (type === 'info') borderColor = '#4E9EBB';
+    toast.style.borderLeftColor = borderColor;
+    toast.innerHTML = `<div class="toast-title ${type}">${title}</div><div class="toast-msg">${message}</div>`;
+    container.appendChild(toast);
+    void toast.offsetWidth;
+    toast.classList.add('show');
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 400);
+    }, 4000);
+  }
+
+  // ─── MATHS & LOGIC ───
+  function getLevelInfo(totalXp) {
+    let lvl = 1, currentXp = totalXp, requiredXp = 100;
+    while (currentXp >= requiredXp) { currentXp -= requiredXp; lvl++; requiredXp = 100 + (lvl - 1) * 75; }
+    return { level: lvl, current: currentXp, required: requiredXp, total: totalXp };
+  }
+
+  function getRank(lvl) {
+    if (lvl < 5) return 'F — INACTIF'; if (lvl < 10) return 'E — RECRUE';
+    if (lvl < 20) return 'D — AGENT'; if (lvl < 35) return 'C — OPÉRATEUR';
+    if (lvl < 50) return 'B — VÉTÉRAN'; if (lvl < 65) return 'A — SPÉCIALISTE';
+    return 'S — LÉGENDE';
+  }
+
+  function highlightHeader() {
+    const sub = document.getElementById('status-sub');
+    sub.classList.add('highlight');
+    setTimeout(() => sub.classList.remove('highlight'), 1000);
+  }
+
+  // ─── ACTIONS ───
+  function addXP(statsArray, amount) {
+    if (!Array.isArray(statsArray)) statsArray = [statsArray]; // Sécurité
+
+    const oldGlobalLvl = getLevelInfo(state.xp.total).level;
+    let oldStatLvls = {};
+    
+    statsArray.forEach(stat => {
+      if (stat !== 'total') oldStatLvls[stat] = getLevelInfo(state.xp[stat]).level;
+    });
+
+    let multiplier = 1.0;
+    if (state.fatigue >= 81) multiplier = 0.6;
+    else if (state.fatigue >= 51) multiplier = 0.8;
+
+    let finalAmount = Math.floor(amount * multiplier);
+    
+    // Ajoute au global UNE FOIS
+    state.xp.total += finalAmount;
+
+    // Ajoute à chaque stat sélectionnée
+    statsArray.forEach(stat => {
+      if (stat !== 'total') state.xp[stat] += finalAmount;
+    });
+
+    const newGlobalLvl = getLevelInfo(state.xp.total).level;
+
+    // Vérifie les level-up de stats
+    statsArray.forEach(stat => {
+      if (stat !== 'total') {
+        const newStatLvl = getLevelInfo(state.xp[stat]).level;
+        if (newStatLvl > oldStatLvls[stat]) {
+          showToast(`STAT AUGMENTÉE (${stat.toUpperCase()})`, `Ta statistique a atteint le niveau ${newStatLvl} !`, 'level-up');
+        }
+      }
+    });
+
+    // Vérifie le level-up global
+    if (newGlobalLvl > oldGlobalLvl) {
+      setTimeout(() => {
+        showToast(`LEVEL UP GLOBAL !`, `Niveau ${newGlobalLvl}. Rang actuel : ${getRank(newGlobalLvl)}`, 'level-up');
+        highlightHeader();
+      }, 600);
+    }
+    save();
+  }
+
+  function updateFatigue(amount) {
+    state.fatigue += amount;
+    if (state.fatigue < 0) state.fatigue = 0;
+    if (state.fatigue > 100) state.fatigue = 100;
+    save();
+  }
+
+  function addQuest(type) {
+    const input = document.getElementById('input-' + type);
+    const toggles = document.querySelectorAll(`#toggles-${type} .stat-toggle.active`);
+    const text = input.value.trim();
+    
+    // Récupère toutes les stats activées (ou "total" par défaut)
+    let stats = Array.from(toggles).map(t => t.getAttribute('data-stat'));
+    if (stats.length === 0) stats = ['total'];
+
+    if (text) {
+      state.quests[type].push({ id: Date.now(), text: text, stats: stats });
+      input.value = '';
+      toggles.forEach(t => t.classList.remove('active')); // Reset des toggles
+      showToast('QUÊTE AJOUTÉE', `Objectif enregistré. [Stats : ${stats.join(', ').toUpperCase()}]`, 'info');
+      save();
+    }
+  }
+
+  function completeQuest(type, id) {
+    const quest = state.quests[type].find(q => q.id === id);
+    if (quest) {
+      const btn = document.querySelector(`button[onclick*="completeQuest('${type}', ${id})"]`);
+      if(btn) {
+        const itemDiv = btn.parentElement;
+        itemDiv.classList.add('anim-complete'); // Joue l'animation de flash et de disparition
+        
+        setTimeout(() => {
+          // Donne l'XP aux stats
+          addXP(quest.stats, XP_REWARDS[type]);
+          
+          showToast('OBJECTIF ACCOMPLI', `+${XP_REWARDS[type]} XP gagnée !`, 'success');
+          if(type === 'legend') showToast('TITRE LÉGENDAIRE', `Tu as accompli une quête hors-norme.`, 'level-up');
+          if(type === 'arc') showToast('ARC ACCOMPLI', `Une nouvelle saison de ta vie s'achève.`, 'success');
+
+          // Supprime la quête pour qu'elle ne s'affiche plus
+          state.quests[type] = state.quests[type].filter(q => q.id !== id);
+          save();
+        }, 500); // 500ms = le temps de l'animation CSS
+      }
+    }
+  }
+
+  function equipClass(className) {
+    const mainLvl = getLevelInfo(state.xp.total).level;
+    if (mainLvl >= 10) {
+      state.activeClass = className;
+      showToast('CHANGEMENT DE CLASSE', `La classe ${className.toUpperCase()} est maintenant active.`, 'info');
+      save();
+    } else {
+      showToast('ACCÈS REFUSÉ', 'Il faut atteindre le Niveau 10 pour équiper une classe.', 'level-up');
+    }
+  }
+
+  // ─── ACHIEVEMENTS CUSTOM ───
+  function addAchievement() {
+    const title = document.getElementById('input-ach-title').value.trim();
+    const cond = document.getElementById('input-ach-cond').value.trim();
+    if(title && cond) {
+      const newId = 'custom_' + Date.now();
+      state.customAchievements.push({ id: newId, title: title, cond: cond, isCustom: true });
+      document.getElementById('input-ach-title').value = '';
+      document.getElementById('input-ach-cond').value = '';
+      showToast('TITRE CRÉÉ', `Le titre "${title}" a été ajouté au système.`, 'info');
+      save();
+    } else {
+      alert("Veuillez remplir le nom du titre et la condition de déblocage.");
+    }
+  }
+
+  function deleteAchievement(event, id) {
+    event.stopPropagation(); // Empêche de déclencher le déverrouillage de la carte en même temps
+    if(confirm("Veux-tu vraiment supprimer ce titre ?")) {
+      state.customAchievements = state.customAchievements.filter(a => a.id !== id);
+      state.achievements = state.achievements.filter(a => a !== id);
+      save();
+    }
+  }
+
+  function toggleAchievement(id) {
+    if(state.achievements.includes(id)) {
+      state.achievements = state.achievements.filter(a => a !== id);
+    } else {
+      state.achievements.push(id);
+      const ach = state.customAchievements.find(a => a.id === id);
+      if (ach) showToast('TITRE DÉBLOQUÉ', ach.title, 'success');
+    }
+    save();
+  }
+
+  // ─── RENDER UI ───
+  function renderAll() {
+    const globalInfo = getLevelInfo(state.xp.total);
+    const rank = getRank(globalInfo.level);
+
+    // Header & Stats
+    document.getElementById('status-sub').innerText = `VALENTIN LANTOINE · NIV. ${globalInfo.level} · RANG : ${rank}`;
+    document.getElementById('xp-bar').style.width = `${(globalInfo.current / globalInfo.required) * 100}%`;
+    document.getElementById('xp-text').innerText = `${globalInfo.current} / ${globalInfo.required} XP (Total: ${state.xp.total})`;
+
+    ['con', 'sav', 'dex', 'cha'].forEach(s => {
+      document.getElementById('lvl-' + s).innerText = `NIV. ${getLevelInfo(state.xp[s]).level}`;
+    });
+
+    document.getElementById('fatigue-val').innerText = `${state.fatigue} / 100`;
+    document.getElementById('fatigue-cursor').style.left = `${state.fatigue}%`;
+
+    // Classes
+    const isLevel10 = globalInfo.level >= 10;
+    document.querySelectorAll('.class-card').forEach(el => {
+      if (isLevel10) el.classList.add('unlocked');
+      else el.classList.remove('unlocked');
+      el.classList.remove('active');
+    });
+    if (state.activeClass) {
+      const activeEl = document.getElementById('class-' + state.activeClass);
+      if(activeEl) activeEl.classList.add('active');
+    }
+
+    // Quêtes
+    const qTypes = ['arc', 'hebdo', 'jour', 'eclair', 'legend'];
+    qTypes.forEach(type => {
+      const listEl = document.getElementById('list-' + type);
+      listEl.innerHTML = '';
+      state.quests[type].forEach(q => {
+        const div = document.createElement('div');
+        div.className = `quest-item`;
+        
+        // Affiche tous les badges des stats assignées
+        let badgesHtml = '';
+        if (q.stats && !q.stats.includes('total')) {
+          badgesHtml = q.stats.map(s => `<span class="quest-stat-badge">${s.toUpperCase()}</span>`).join('');
+        }
+        
+        div.innerHTML = `
+          <button onclick="completeQuest('${type}', ${q.id})">✓</button>
+          <span>${badgesHtml} ${q.text}</span>
+        `;
+        listEl.appendChild(div);
+      });
+    });
+
+    // Titres & Achievements
+    const achContainer = document.getElementById('achievements-container');
+    achContainer.innerHTML = '';
+    state.customAchievements.forEach(ach => {
+      const isUnlocked = state.achievements.includes(ach.id);
+      const delBtnHtml = ach.isCustom ? `<span class="ach-delete" onclick="deleteAchievement(event, '${ach.id}')">✖ SUPPRIMER</span>` : '';
+      achContainer.innerHTML += `
+        <div class="ach-card ${isUnlocked ? 'unlocked' : ''}" onclick="toggleAchievement('${ach.id}')">
+          <div class="ach-ico">◉</div>
+          <div style="flex:1;">
+            <div class="ach-title">${ach.title}</div>
+            <div class="ach-cond">${ach.cond}</div>
+          </div>
+          ${delBtnHtml}
+        </div>
+      `;
+    });
+  }
+
+  init();
+</script>
+</body>
+</html>
